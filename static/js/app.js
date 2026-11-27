@@ -72,6 +72,12 @@ function switchTab(tabId) {
     // Canvas/Bild neu vermessen, da das Panel vorher display:none (0px) war
     if (typeof Bilderkennung !== 'undefined' && Bilderkennung.refresh) setTimeout(Bilderkennung.refresh, 0);
   }
+  if (tabId === 'geometrie') {
+    if (typeof Geometrie !== 'undefined' && Geometrie.refresh) setTimeout(Geometrie.refresh, 0);
+  }
+  if (tabId === 'bewerbung') {
+    if (typeof Bewerbung !== 'undefined' && Bewerbung.refresh) setTimeout(Bewerbung.refresh, 0);
+  }
   if (tabId === 'video') {
     // Konfiguration/Warnung aktualisieren (Profil kann sich geändert haben)
     if (typeof Video !== 'undefined' && Video.refresh) setTimeout(Video.refresh, 0);

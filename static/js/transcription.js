@@ -27,7 +27,10 @@ const Transcription = (function () {
       const apiOpt = engSel.querySelector('option[value="api"]');
       const blockApi = _engines.local_only || !_engines.api_enabled || (_engines.providers || []).length === 0;
       if (apiOpt) { apiOpt.disabled = blockApi; }
-      if (blockApi) engSel.value = 'local';
+      if (blockApi && engSel.value === 'api') engSel.value = 'local';
+      const voxOpt = engSel.querySelector('option[value="voxtral"]');
+      if (voxOpt) voxOpt.disabled = !_engines.voxtral_available;
+      if (!_engines.voxtral_available && engSel.value === 'voxtral') engSel.value = 'local';
     }
     _fillModels();
     _updateNote();
@@ -38,6 +41,10 @@ const Transcription = (function () {
     if (!sel || !_engines) return;
     const engine = _el('tr-engine')?.value || 'local';
     sel.innerHTML = '';
+    if (engine === 'voxtral') {
+      sel.innerHTML = '<option value="">Voxtral Mini 3B</option>';
+      return;
+    }
     if (engine === 'local') {
       const models = _engines.local_models || [];
       if (!models.length) {
@@ -72,7 +79,10 @@ const Transcription = (function () {
     const note = _el('tr-engine-note');
     if (!note || !_engines) return;
     const engine = _el('tr-engine')?.value || 'local';
-    if (_engines.local_only) {
+    if (engine === 'voxtral') {
+      note.textContent = 'Lokal mit Voxtral (Mistral, ~9 GB Grafikspeicher). Geladene Ollama-Modelle werden '
+        + 'dafür entladen; der erste Auftrag startet die Brücke. Keine Zeitmarken, dafür oft bessere Zeichensetzung.';
+    } else if (_engines.local_only) {
       note.textContent = '🔒 Geheim-Modus aktiv — Transkription läuft lokal auf diesem Rechner.';
     } else if (engine === 'local') {
       note.textContent = _engines.local_available
@@ -189,6 +199,7 @@ const Transcription = (function () {
         const ta = _el('tr-text');
         if (ta) ta.value = _lastText;
         _renderSegments(res.segments || []);
+        _renderMetrics(res.metrics || null, res.seconds);
       }
     } catch (e) {
       _toast('Transkription fehlgeschlagen: ' + (e.message || e));
@@ -202,6 +213,15 @@ const Transcription = (function () {
     s = Math.max(0, Math.floor(s || 0));
     const m = Math.floor(s / 60), r = s % 60;
     return `${m}:${String(r).padStart(2, '0')}`;
+  }
+
+  function _renderMetrics(m, sec) {
+    const box = _el('tr-metrics');
+    if (!box) return;
+    if (!m || !m.woerter) { box.textContent = ''; return; }
+    box.textContent = `${m.woerter} Wörter · ${m.saetze} Sätze · ${m.woerter_je_satz} Wörter/Satz · `
+      + `Flesch-DE ${m.flesch_de} · TTR ${m.ttr} · ${m.nebensaetze} Nebensätze`
+      + (sec ? ` · ${sec} s` : '');
   }
 
   function _renderSegments(segs) {

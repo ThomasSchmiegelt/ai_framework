@@ -148,8 +148,20 @@ ollama pull <modell>      # danach im Profil unter „Modelle" auswählbar
   (Alibaba Tongyi, 6B, Apache-2.0, ~8 Schritte) über `diffusers`, getrennt vom Backend.
   Eigener Installer (Windows/Linux) + VRAM-Schutz (entlädt vor dem Lauf automatisch geladene
   Ollama-Modelle, weicht bei Knappheit auf CPU-Offload aus)
-- 🎙 **Transkription** — Audio (Mikrofon oder Datei) → Text, **lokal** via faster-whisper
-  oder per **API**; Ergebnis mit Zeitmarken, Übergabe an Chat/RAG/To-Do
+- 🎙 **Transkription** — Audio (Mikrofon oder Datei) → Text, **lokal** via faster-whisper,
+  **lokal mit Voxtral** (Mistral, Apache-2.0, optional über [`z-voxtral/`](z-voxtral/README.md), GPU)
+  oder per **API**; Ergebnis mit Zeitmarken, Textkennzahlen (Flesch-DE, Satzlänge, TTR),
+  Übergabe an Chat/RAG/To-Do
+- 📐 **Geometrie** — Text → 3D-Körper, im Chat mit `/geometrie …` (auch `/geo`, `/cad`, `/3d`)
+  und im Reiter **📐 Geometrie**; drehbare WebGL-Ansicht ohne Fremdbibliothek, Download STL/STEP/Code.
+  Wege: **FreeCAD** headless (Part-API-Code des Modells, eingeschränkte Ausführung, bis zu zwei
+  Korrekturrunden), **TextToGeometry** (installierte Workbench, wird zur Laufzeit geladen und nicht
+  mitgeliefert — eigene Lizenz) und **PicoGK** (lokale PicoGK-Web-API). Konfiguration in `config.json`:
+  `freecad_cmd`, `freecad_cwd`, `t2g_dir`, `picogk_url`. Alle Wege einzeln unter *Profil → Werkzeuge*
+  an-/abwählbar (ebenso Voxtral und die Bewerbungs-Werkstatt)
+- 💼 **Bewerbung** — die eigenständige *Bewerbungs-Werkstatt* (Profil, Anschreiben ohne
+  erfundene Fakten, LaTeX-Mappe, Stellensuche, Gesprächsvorbereitung) als eingebetteter Reiter;
+  das Framework startet ihren Server (`bewerbung_dir` in `config.json`), Daten in `data/bewerbung/`
 - 📈 **Funktion plotten** — nennst du eine Funktion (`f(x)=x^2`, `sin(x)`, `sqrt(x)`)
   oder bittest um einen Graphen, wird er **direkt im Chat** gezeichnet. Die Erkennung +
   Zeichnung laufen **deterministisch serverseitig** (mehrere Funktionen mit `und`/`;`,

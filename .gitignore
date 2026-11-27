@@ -142,3 +142,12 @@ weitere Vorlagen/**/*.jpeg
 weitere Vorlagen/**/*.webp
 !weitere Vorlagen/**/README.md
 !weitere Vorlagen/**/.gitkeep
+
+# Bewerbungs-Werkstatt: persoenliche Daten + Log
+data/bewerbung/
+data/bewerbung_server.log
+# Voxtral-Bruecke
+z-voxtral/venv/
+z-voxtral/voxtral_server.log
+# Geometrie-Laeufe
+data/geometrie/

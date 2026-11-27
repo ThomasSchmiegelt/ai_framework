@@ -1,0 +1,6 @@
+torch
+transformers>=5.0
+mistral-common[audio]
+librosa
+soundfile
+accelerate

@@ -446,6 +446,17 @@ def _load_profile() -> dict:
     return {}
 
 
+# Optionale Fremdwerkzeuge, einzeln im Profil schaltbar (Abschnitt „Werkzeuge").
+# Fehlt ein Schlüssel, gilt er als AN — verfügbar ist ein Werkzeug trotzdem nur,
+# wenn es installiert ist (jede Route prüft beides).
+WERKZEUGE = ("voxtral", "bewerbung", "geo_freecad", "geo_t2g", "geo_picogk")
+
+
+def _werkzeug_an(name: str) -> bool:
+    w = _load_profile().get("werkzeuge") or {}
+    return bool(w.get(name, True)) if isinstance(w, dict) else True
+
+
 def _active_mode() -> str:
     """Aktiver Modus aus dem Profil (Fallback DEFAULT_MODE)."""
     m = str(_load_profile().get("mode", "") or "").lower().strip()
@@ -3164,6 +3175,7 @@ async def _patent_figures_core(description: str, claim1: str = "", model: Option
 
 
 __all__ = [
+    'WERKZEUGE', '_werkzeug_an',
     'APP_DIR', 'AgentDef',
     '_CONFIG_FILE', '_CONFIG', 'OLLAMA_BASE', 'ALLOWED_MODELS',
     'DEFAULT_MODEL', 'CHAT_NUM_CTX', '_ALLOWED_NUM_CTX', 'KEEP_ALIVE',

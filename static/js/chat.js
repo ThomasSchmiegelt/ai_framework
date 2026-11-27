@@ -194,6 +194,16 @@ const Chat = (() => {
       return;
     }
 
+    // Geometrie: „/geometrie <Beschreibung>" (Aliase /geo, /cad, /3d) erzeugt einen
+    // 3D-Körper (FreeCAD / TextToGeometry / PicoGK) und zeigt ihn drehbar im Chat.
+    const ge = _parseGeometrie(text);
+    if (ge) {
+      input.value = '';
+      autoResizeTextarea(input);
+      runGeometrie(ge.prompt, ge.backend);
+      return;
+    }
+
     // Videoerzeugung: „/video [Beschreibung]" (Aliase /film, /clip) öffnet ein Overlay
     // (Modus + Start-/Endbild + Prompt) und erzeugt lokal ein Video (Wan über z-video).
     const vd = _parseVideo(text);
@@ -3099,6 +3109,107 @@ const Chat = (() => {
 
   function runVideo(prompt) { _openVideoForm(prompt || ''); }
 
+  // ── Geometrie im Chat (/geometrie) ────────────────────────────────────────
+  function _parseGeometrie(text) {
+    const m = text.match(/^\/(geometrie|geo|cad|3d)\b\s*([\s\S]*)$/i);
+    if (!m) return null;
+    let rest = (m[2] || '').trim(), backend = '';
+    const t = rest.match(/^\[(freecad|t2g|picogk)\]\s*/i);
+    if (t) { backend = t[1].toLowerCase(); rest = rest.slice(t[0].length); }
+    return { prompt: rest, backend };
+  }
+
+  async function _readSSE(resp, onFrame) {
+    const rd = resp.body.getReader(), dec = new TextDecoder(); let buf = '';
+    for (;;) {
+      const { value, done } = await rd.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf('\n\n')) >= 0) {
+        const chunk = buf.slice(0, i); buf = buf.slice(i + 2);
+        const line = chunk.split('\n').find(l => l.startsWith('data: '));
+        if (line) { try { onFrame(JSON.parse(line.slice(6))); } catch (_) {} }
+      }
+    }
+  }
+
+  function _geoInfoText(info) {
+    const f = (v, d = 1) => (v == null ? '–' : Number(v).toLocaleString('de-DE', { maximumFractionDigits: d }));
+    const bb = info.bbox_mm || [];
+    const parts = [`📐 ${f(bb[0])} × ${f(bb[1])} × ${f(bb[2])} mm`];
+    if (info.volumen_mm3 != null) parts.push(`V = ${f(info.volumen_mm3 / 1000, 2)} cm³`);
+    if (info.koerper != null) parts.push(`${info.koerper} Körper${info.gueltig === false ? ' ⚠ ungültig' : ''}`);
+    if (info.form) parts.push(`PicoGK-Form ${info.form}`);
+    if (info.dreiecke) parts.push(`${f(info.dreiecke, 0)} Dreiecke`);
+    return parts.join(' · ');
+  }
+
+  async function runGeometrie(prompt, backend) {
+    prompt = (prompt || '').trim();
+    if (!prompt) { showToast('Beschreibung fehlt: /geometrie Flansch 80 mm, Bohrung 40 mm, 12 mm dick, 4×M8 auf LK 60'); return; }
+    if (isStreaming) { showToast('Bitte warten, bis die laufende Antwort fertig ist'); return; }
+    showWelcome(false); isStreaming = true; setBtnSendState(false);
+    const label = '📐 ' + (backend ? `[${backend}] ` : '') + prompt;
+    appendMessage('user', label);
+    if (!currentConvId) currentConvId = `conv_${Date.now()}`;
+    const row = appendMessage('assistant', '', [], true);
+    const content = row.querySelector('.bubble-content');
+    const status = document.createElement('div'); status.className = 'bubble-text';
+    status.appendChild(makeWorking('📐 Geometrie wird erzeugt'));
+    const log = document.createElement('div'); log.className = 'planner-muted'; log.style.cssText = 'font-size:12px;margin:4px 0';
+    content.append(status, log); scrollToBottom();
+    let codeBox = null, summary = '', lastCode = '';
+    try {
+      const resp = await fetch('/api/geometrie/generate', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, backend }),
+      });
+      if (!resp.ok) {
+        let d = 'HTTP ' + resp.status; try { d = (await resp.json()).detail || d; } catch (_) {}
+        status.innerHTML = `<em style="color:#ef4444">Geometrie fehlgeschlagen: ${escHtml(d)}</em>`; return;
+      }
+      await _readSSE(resp, (fr) => {
+        if (fr.type === 'step') { log.textContent = fr.text; scrollToBottom(); }
+        else if (fr.type === 'code') {
+          lastCode = fr.code;
+          if (!codeBox) {
+            codeBox = document.createElement('details');
+            codeBox.innerHTML = '<summary style="cursor:pointer;font-size:12px">🧾 Code</summary><pre style="max-height:260px;overflow:auto;font-size:11.5px"><code></code></pre>';
+            content.appendChild(codeBox);
+          }
+          codeBox.querySelector('code').textContent = fr.code;
+        } else if (fr.type === 'result') {
+          status.textContent = _geoInfoText(fr.info) + ` · ${fr.backend}`;
+          log.textContent = fr.info.runden ? `nach ${fr.info.runden} Korrekturrunde(n)` : '';
+          const host = document.createElement('div'); host.style.cssText = 'width:min(680px,calc(100vw - 60px));margin:8px 0';
+          content.insertBefore(host, codeBox);
+          if (typeof GeoViewer !== 'undefined') GeoViewer.mount(host, fr.files.stl, { height: 380 });
+          const bar = document.createElement('div'); bar.style.cssText = 'display:flex;gap:12px;font-size:12px;margin:2px 0 6px';
+          for (const [k, lbl] of [['stl', '⬇ STL'], ['step', '⬇ STEP'], ['code', '⬇ Code']]) {
+            if (!fr.files[k]) continue;
+            const a = document.createElement('a'); a.href = fr.files[k]; a.textContent = lbl; a.download = '';
+            a.style.cssText = 'color:var(--accent,#3b76ba);text-decoration:none';
+            bar.appendChild(a);
+          }
+          content.insertBefore(bar, codeBox);
+          summary = `📐 Geometrie erzeugt (${fr.backend}): ${_geoInfoText(fr.info)} — Dateien: ${fr.files.stl}${fr.files.step ? ', ' + fr.files.step : ''}`;
+        } else if (fr.type === 'error') {
+          status.innerHTML = `<em style="color:#ef4444">Geometrie fehlgeschlagen: ${escHtml(fr.error)}</em>`;
+          summary = '📐 Geometrie fehlgeschlagen: ' + fr.error.split('\n')[0];
+        } else if (fr.type === 'done' && fr.tokens && typeof TokenMeter !== 'undefined') {
+          TokenMeter.add(fr.tokens, 'Geometrie');
+        }
+      });
+      messages.push({ role: 'user', content: label });
+      messages.push({ role: 'assistant', content: summary || '📐 Geometrie: kein Ergebnis' });
+      _persistConversation(); loadConversationList();
+    } catch (e) {
+      status.innerHTML = `<em style="color:#ef4444">Geometrie fehlgeschlagen: ${escHtml(e.message)}</em>`;
+    } finally {
+      isStreaming = false; setBtnSendState(true); scrollToBottom();
+    }
+  }
+
   function _openVideoForm(prompt) {
     const old = document.getElementById('video-form'); if (old) old.remove();
     const ov = document.createElement('div');
@@ -5658,6 +5769,7 @@ const Chat = (() => {
     { key: '/upscale', ins: '/upscale', cmd: '/upscale', desc: 'Bild hochskalieren (2×, max 2048): „KI-Detail" ergänzt echte Schärfe lokal über Z-Image, „Schnell" vergrößert sofort per Lanczos' },
     { key: '/finde', ins: '/finde ', cmd: '/finde <Objekt>', desc: 'Bilderkennung: gesuchtes Objekt im angehängten Bild markieren (Rahmen). Auch /markiere, /suchebild, /detect. Braucht ein grounding-fähiges Vision-Modell (z. B. qwen2.5vl). Ohne angehängtes Bild bleibt /finde die Websuche' },
     { key: '/musik', ins: '/musik ', cmd: '/musik <Stil/Stimmung>', desc: 'Musik erzeugen (algorithmisch, ohne GPU): z. B. „/musik fröhliche 8bit Abenteuermelodie", „/musik traurig langsam" – spielt das Stück als Audio ab (💾 speichern)' },
+    { key: '/geometrie', ins: '/geometrie ', cmd: '/geometrie [freecad|t2g|picogk] …', desc: '3D-Körper aus Text erzeugen und im Chat drehen (FreeCAD, TextToGeometry oder PicoGK; Wege im Profil unter „Werkzeuge"). STL/STEP zum Herunterladen. Auch /geo, /cad, /3d' },
     { key: '/video', ins: '/video ', cmd: '/video [Beschreibung]', desc: 'Video erzeugen (lokal Wan): Overlay mit Modus Erst-/Letztbild · Einzelbild · nur Text. Braucht das optionale Werkzeug z-video (starke GPU) + Profil „Lokal · Wan". Auch /film, /clip' },
     { key: '/excelvergleich', ins: '/excelvergleich', cmd: '/excelvergleich', desc: 'Excel-Vergleich: zwei Tabellen laden, je Blatt + Schlüsselspalte wählen → neue/entfernte/geänderte Zeilen + KI-Bewertung im Chat (auch /xlsvergleich, /excel)' },
     { key: '/paarvergleich', ins: '/paarvergleich ', cmd: '/paarvergleich [Thema]', desc: 'Schrittweiser Paarvergleich: Merkmal für Merkmal eingeben, Wichtigkeit gegen die vorherigen bewerten (Gewichte + Konsistenzcheck). Auch /entscheidung, /ahp' },

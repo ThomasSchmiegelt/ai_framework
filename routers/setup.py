@@ -52,6 +52,9 @@ async def setup_embed_check():
         async with httpx.AsyncClient(timeout=5) as client:
             resp = await client.get(f"{OLLAMA_BASE}/api/tags")
             names = {m["name"] for m in resp.json().get("models", [])}
+            # Ollama meldet Modelle mit Tag ("nomic-embed-text:latest"); config.json
+            # nennt sie oft ohne. Ohne Tag ist ":latest" gemeint.
+            names |= {n[:-len(":latest")] for n in names if n.endswith(":latest")}
             return {"ok": embed_model in names, "embed_model": embed_model}
     except Exception:
         return {"ok": False, "embed_model": embed_model}

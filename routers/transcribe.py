@@ -35,6 +35,8 @@ from pydantic import BaseModel
 import db as _db
 from tools import llm as _llm
 from tools import transcribe as _transcribe
+from tools import textmetrik as _textmetrik
+from tools import voxtral as _voxtral
 
 from core import *  # noqa: F401,F403  (geteilte Kernflaeche)
 import core as _core  # noqa: F401
@@ -62,6 +64,7 @@ async def transcribe_engines():
         "local_available": local_ok,
         "local_models": _transcribe.list_local_models() if local_ok else [],
         "local_default": STT_MODEL,
+        "voxtral_available": _werkzeug_an("voxtral") and _voxtral.available(_CONFIG, str(APP_DIR)),
         "providers": providers,
         "local_only": _secret_local(),
         "api_enabled": bool(_CONFIG.get("enable_api", True)),
@@ -103,7 +106,7 @@ async def transcribe_audio(
     use_engine = (engine or "local").strip().lower()
     # Geheim-/Lokal-Modus: API-Transkription unterbinden → immer lokal.
     forced_local = False
-    if _secret_local() and use_engine != "local":
+    if _secret_local() and use_engine not in ("local", "voxtral"):
         use_engine = "local"
         forced_local = True
 
@@ -144,6 +147,36 @@ async def transcribe_audio(
             "engine": "api", "model": mdl, "audio_id": fid,
         }
 
+    # ── Voxtral (lokal, eigene Brücke z-voxtral) ────────────────────────────
+    if use_engine == "voxtral":
+        if not _werkzeug_an("voxtral"):
+            raise HTTPException(403, "Voxtral ist im Profil abgeschaltet (Werkzeuge).")
+        if not _voxtral.available(_CONFIG, str(APP_DIR)) and not await _voxtral.reachable(_CONFIG):
+            raise HTTPException(503, "Voxtral nicht eingerichtet – z-voxtral installieren "
+                                     "oder voxtral_python in config.json setzen.")
+        lang = (language or "").strip().lower() or "de"
+        # VRAM: Voxtral (~9 GB) passt nicht neben ein großes Ollama-Modell.
+        # Unter dem Modell-Lock alle geladenen Ollama-Modelle entladen.
+        async with _core._model_lock:
+            try:
+                async with httpx.AsyncClient(timeout=10) as client:
+                    ps = (await client.get(f"{OLLAMA_BASE}/api/ps")).json().get("models", [])
+                for m in ps:
+                    await _unload_model(m.get("name", ""))
+                _core._loaded_model = None
+            except Exception:
+                pass
+            if not await _voxtral.ensure(_CONFIG, str(APP_DIR)):
+                raise HTTPException(503, "Voxtral-Brücke startet nicht (z-voxtral/voxtral_server.log).")
+            try:
+                j = await _voxtral.transcribe(_CONFIG, str(fp.resolve()), lang)
+            except Exception as e:
+                raise HTTPException(500, f"Voxtral-Transkription fehlgeschlagen: {e}")
+        text = j.get("text", "")
+        return {"text": text, "segments": [], "language": lang, "engine": "voxtral",
+                "model": j.get("model", ""), "audio_id": fid, "seconds": j.get("seconds"),
+                "metrics": _textmetrik.kennzahlen(text), "forced_local": forced_local}
+
     # ── Lokale Engine (faster-whisper) ──────────────────────────────────────
     if not _transcribe.local_available():
         raise HTTPException(503, "Lokale Transkription nicht verfügbar — faster-whisper "
@@ -159,5 +192,13 @@ async def transcribe_audio(
     except Exception as e:
         raise HTTPException(500, f"Lokale Transkription fehlgeschlagen: {e}")
     result.update({"engine": "local", "model": mdl, "audio_id": fid,
-                   "forced_local": forced_local})
+                   "forced_local": forced_local,
+                   "metrics": _textmetrik.kennzahlen(result.get("text", ""))})
     return result
+
+
+@router.post("/api/textmetrik")
+async def textmetrik(req: Request):
+    """Textkennzahlen (Flesch-DE, TTR, Satzlänge …) — deterministisch, ohne KI."""
+    body = await req.json()
+    return _textmetrik.kennzahlen(str(body.get("text", "") or ""))

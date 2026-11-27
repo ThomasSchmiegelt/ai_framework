@@ -346,6 +346,11 @@ const Profile = (() => {
     if (cmpOfferEl) cmpOfferEl.checked = _data.excel_compare_offer !== false;  // Standard: an
     const detOfferEl = document.getElementById('profile-detect-offer');
     if (detOfferEl) detOfferEl.checked = _data.image_detect_offer !== false;  // Standard: an
+    // Optionale Werkzeuge: fehlender Schlüssel = an
+    const _wz = (_data.werkzeuge && typeof _data.werkzeuge === 'object') ? _data.werkzeuge : {};
+    document.querySelectorAll('#profile-werkzeuge input[data-werkzeug]').forEach(cb => {
+      cb.checked = _wz[cb.dataset.werkzeug] !== false;
+    });
     const assistEl = document.getElementById('profile-assistant-mode');
     if (assistEl) assistEl.checked = !!_data.assistant_mode;  // Standard: aus
     const confApiEl = document.getElementById('profile-confidential-api');
@@ -447,6 +452,8 @@ const Profile = (() => {
       deep_research_offer: document.getElementById('profile-deep-research')?.checked !== false,
       excel_compare_offer: document.getElementById('profile-compare-offer')?.checked !== false,
       image_detect_offer: document.getElementById('profile-detect-offer')?.checked !== false,
+      werkzeuge: Object.fromEntries(Array.from(document.querySelectorAll('#profile-werkzeuge input[data-werkzeug]'))
+        .map(cb => [cb.dataset.werkzeug, cb.checked])),
       assistant_mode: !!document.getElementById('profile-assistant-mode')?.checked,
       confidential_allow_api: !!document.getElementById('profile-confidential-api')?.checked,
       local_only_mode: !!document.getElementById('profile-local-only')?.checked,

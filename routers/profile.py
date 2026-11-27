@@ -117,6 +117,9 @@ async def save_profile(req: Request):
     profile["confidential_allow_api"] = bool(body.get("confidential_allow_api", False))
     # Globaler Geheim-/Lokal-Modus: alle Modell-Rollen zwingend lokal (Standard: aus)
     profile["local_only_mode"] = bool(body.get("local_only_mode", False))
+    # Optionale Fremdwerkzeuge (Voxtral, Bewerbungs-Werkstatt, Geometrie-Wege)
+    if isinstance(body.get("werkzeuge"), dict):
+        profile["werkzeuge"] = {k: bool(body["werkzeuge"].get(k, True)) for k in WERKZEUGE}
     # Optionales API-TTS-Modell (anbieter::modell) für die Sprachausgabe; leer = Browser
     _ttsm = str(body.get("tts_model", "") or "").strip()
     profile["tts_model"] = "" if _ttsm in _MODEL_PLACEHOLDERS else _ttsm

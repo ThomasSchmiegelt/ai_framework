@@ -67,6 +67,8 @@ from routers import morph as _r_morph
 from routers import setup as _r_setup
 from routers import jury_docs as _r_jury_docs
 from routers import transcribe as _r_transcribe
+from routers import bewerbung as _r_bewerbung
+from routers import geometrie as _r_geometrie
 from routers import capacity as _r_capacity
 from routers import feedback as _r_feedback
 from routers import logs as _r_logs
@@ -204,6 +206,8 @@ app.include_router(_r_goal.router)
 app.include_router(_r_bilderkennung.router)
 app.include_router(_r_video.router)
 app.include_router(_r_pi_agent.router)
+app.include_router(_r_bewerbung.router)
+app.include_router(_r_geometrie.router)
 
 
 # ── Static Files (muss zuletzt kommen) ───────────────────────────────────────

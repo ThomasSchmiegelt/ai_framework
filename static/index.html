@@ -187,6 +187,8 @@
       <button class="tab-btn" data-tab="bilderkennung">🖼 Bilderkennung</button>
       <button class="tab-btn" data-tab="video">🎬 Videoerzeugung</button>
       <button class="tab-btn" data-tab="pi">🤝 Pi-Agent</button>
+      <button class="tab-btn" data-tab="bewerbung">💼 Bewerbung</button>
+      <button class="tab-btn" data-tab="geometrie">📐 Geometrie</button>
     </div>
 
     <!-- ── Chat-Panel ──────────────────────────────────────────────────── -->
@@ -2717,6 +2719,38 @@
     </div><!-- /video-panel -->
 
     <!-- ── KI-To-Do-Liste mit Wissensgraph ──────────────────────────────────── -->
+    <!-- ── Geometrie: Text → 3D-Körper (FreeCAD / TextToGeometry / PicoGK) ───── -->
+    <div id="geometrie-panel" class="panel" style="flex-direction:column;overflow:auto">
+      <h3 style="margin:0 0 6px">📐 Geometrie</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;margin-bottom:8px">
+        <textarea id="geo-prompt" rows="3" style="flex:1;min-width:280px" placeholder="z. B. Flansch 80 mm außen, Bohrung 40 mm, 12 mm dick, 4 × M8 auf Lochkreis 60 mm"></textarea>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <select id="geo-backend"></select>
+          <button class="btn-primary" onclick="Geometrie.generate()">▶ Erzeugen</button>
+        </div>
+      </div>
+      <div id="geo-status" class="planner-muted" style="font-size:12px;margin-bottom:6px"></div>
+      <div id="geo-view"></div>
+      <div id="geo-files" style="font-size:12px;margin:6px 0"></div>
+      <details style="margin-top:6px"><summary style="cursor:pointer;font-size:12px">🧾 Code (bearbeiten und erneut ausführen, nur FreeCAD-Wege)</summary>
+        <textarea id="geo-code" rows="14" style="width:100%;font-family:monospace;font-size:12px;margin-top:6px"></textarea>
+        <button class="btn-secondary" onclick="Geometrie.runCode()">▶ Code ausführen</button>
+      </details>
+    </div>
+
+    <!-- ── Bewerbungs-Werkstatt (eingebettetes Werkzeug, eigener Server) ─────── -->
+    <div id="bewerbung-panel" class="panel" style="flex-direction:column">
+      <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px">
+        <h3 style="margin:0">💼 Bewerbungs-Werkstatt</h3>
+        <span id="bw-status" class="planner-muted" style="font-size:12px">wird geprüft …</span>
+        <span id="bw-hinweis" class="planner-muted" style="font-size:12px"></span>
+        <span style="flex:1"></span>
+        <button class="btn-secondary" onclick="Bewerbung.reload()">↻ Neu laden</button>
+        <a id="bw-open" href="#" target="_blank" rel="noopener" style="font-size:12px">in eigenem Fenster öffnen ↗</a>
+      </div>
+      <iframe id="bw-frame" title="Bewerbungs-Werkstatt" style="flex:1;width:100%;min-height:75vh;border:1px solid var(--border,#ccc);border-radius:6px;background:#fff"></iframe>
+    </div>
+
     <div id="pi-panel" class="panel">
       <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px">
         <h3 style="margin:0">🤝 Pi-Agent</h3>
@@ -3004,6 +3038,7 @@
           <label style="font-size:12px">Engine
             <select id="tr-engine" style="display:block;margin-top:3px">
               <option value="local">Lokal (faster-whisper)</option>
+              <option value="voxtral">Lokal (Voxtral, GPU)</option>
               <option value="api">API-Modell</option>
             </select>
           </label>
@@ -3060,6 +3095,7 @@
           <div id="tr-progress" class="planner-muted" style="font-size:12px;display:none">⏳ Transkribiere …</div>
           <textarea id="tr-text" placeholder="Der erkannte Text erscheint hier …"
                     style="width:100%;min-height:160px;font-size:13px;line-height:1.5"></textarea>
+          <div id="tr-metrics" class="planner-muted" style="font-size:11.5px;margin-top:6px"></div>
           <div id="tr-segments" style="margin-top:8px"></div>
         </div>
       </div>
@@ -3751,6 +3787,21 @@
       <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
         <input type="checkbox" data-tabs="pi" /> 🤝 Pi-Agent
       </label>
+      <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
+        <input type="checkbox" data-tabs="bewerbung" /> 💼 Bewerbung
+      </label>
+      <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
+        <input type="checkbox" data-tabs="geometrie" /> 📐 Geometrie
+      </label>
+    </div>
+    <div style="margin:12px 0 4px;font-weight:600">🧰 Werkzeuge (optionale Zusatzprogramme)</div>
+    <div class="planner-muted" style="font-size:12px;margin-bottom:6px">Abgewählte Werkzeuge werden nicht gestartet und nicht angeboten. Verfügbar ist ein Werkzeug nur, wenn es auch installiert ist.</div>
+    <div id="profile-werkzeuge" style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:4px">
+      <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" data-werkzeug="voxtral" /> 🎙 Voxtral (Transkription, GPU)</label>
+      <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" data-werkzeug="bewerbung" /> 💼 Bewerbungs-Werkstatt</label>
+      <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" data-werkzeug="geo_freecad" /> 📐 Geometrie: FreeCAD</label>
+      <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" data-werkzeug="geo_t2g" /> 📐 Geometrie: TextToGeometry</label>
+      <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" data-werkzeug="geo_picogk" /> 📐 Geometrie: PicoGK</label>
     </div>
 
     <hr style="border:none;border-top:1px solid var(--border);margin:16px 0" />
@@ -4034,13 +4085,13 @@
 <script src="/js/jury.js?v=20260622"></script>
 <script src="/js/clarify.js?v=20260714"></script>
 <script src="/js/tts.js?v=20260818wfmodel"></script>
-<script src="/js/chat.js?v=20261013mathemed"></script>
+<script src="/js/chat.js?v=20261127geo1"></script>
 <script src="/js/research.js?v=20260603"></script>
 <script src="/js/rag.js?v=20260823ragimg"></script>
 <script src="/js/doc_generator.js?v=20260610edit"></script>
 <script src="/js/refine.js?v=20260605"></script>
 <script src="/js/mail.js?v=20260604"></script>
-<script src="/js/profile.js?v=20261013piflags"></script>
+<script src="/js/profile.js?v=20261127wz1"></script>
 <script src="/js/projects.js?v=20260825links"></script>
 <script src="/js/planner.js?v=20260817workflow"></script>
 <script src="/js/matrix_research.js?v=20260828import"></script>
@@ -4061,13 +4112,16 @@
 <script src="/js/varianten.js?v=20260823lift"></script>
 <script src="/js/compare.js?v=20260901putsave"></script>
 <script src="/js/todo.js?v=20260818handoff"></script>
-<script src="/js/transcription.js?v=20260815tts"></script>
+<script src="/js/transcription.js?v=20261127vox1"></script>
 <script src="/js/tokens.js?v=20260622"></script>
 <script src="/js/pairing.js?v=20260825reach"></script>
 <script src="/js/bilderkennung.js?v=20260831ask"></script>
 <script src="/js/video.js?v=20260902memsave"></script>
+<script src="/js/bewerbung.js?v=20261127bw2"></script>
+<script src="/js/geo_viewer.js?v=20261127geo1"></script>
+<script src="/js/geometrie.js?v=20261127geo1"></script>
 <script src="/js/pi_agent.js?v=20261013pi3"></script>
-<script src="/js/app.js?v=20261013pi"></script>
+<script src="/js/app.js?v=20261127wz1"></script>
 
 </body>
 </html>
