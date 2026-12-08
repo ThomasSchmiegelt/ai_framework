@@ -868,7 +868,7 @@ Der Agent **Mathe-Experte** ist voreingestellt. **LaTeX-Formelsatz ist hier Stan
 *(Tab muss ggf. im Profil erst eingeblendet werden → Abschnitt 18, Tab-Sichtbarkeit.)*
 
 > **Modell:** Der Mathe-Tab teilt sich das Modell mit dem **Code-Tab** — eingestellt unter
-> **👤 Profil → 🧠 Modelle → „Programmieren / Mathe"** (leer = Standardmodell `granite4.2:3b`). Ein eigenes
+> **👤 Profil → 🧠 Modelle → „Programmieren / Mathe"** (leer = Standardmodell `qwen-gross:latest`). Ein eigenes
 > Modell-Auswahlfeld gibt es im Mathe-Tab daher nicht.
 
 ### Chat & Plots
@@ -1695,7 +1695,7 @@ braucht, und ruft sie autonom auf:
 Die Ergebnisse landen wie gewohnt in der **Verlaufsliste links**. Ausschalten bringt alle Tabs zurück.
 
 > ⚠️ **Nur für fähige Modelle:** Das Selbst-Entscheiden verlangt ein Modell, das sauberes Tool-Use/JSON
-> beherrscht. Das Standardmodell **`granite4.2:3b`** ist genau dafür trainiert und eignet sich gut; sehr
+> beherrscht. Das Standardmodell **`qwen-gross:latest`** ist genau dafür trainiert und eignet sich gut; sehr
 > kleine Modelle treffen die Werkzeugwahl oft nicht — dann lieber im **Standard-Modus** mit den normalen
 > Tabs arbeiten (oder unter „Allgemein" ein stärkeres lokales bzw. API-Modell wählen).
 
@@ -2080,7 +2080,7 @@ Im blau hinterlegten Feld beschreiben, was das Programm zeigen soll, dann
 **▶ Code erstellen** klicken. Die KI schreibt den Code, übernimmt ihn in den Editor
 und führt ihn sofort aus. Welches Modell der IDE-Assistent nutzt, legst du im
 **Profil → 🧠 Modelle → „Programmieren / Mathe"** fest (gemeinsam mit dem Mathe-Tab;
-leer = Standardmodell `granite4.2:3b`).
+leer = Standardmodell `qwen-gross:latest`).
 
 > *„Zeige ein Balkendiagramm der Zugfestigkeit für Stahl, Alu und Titan"*
 > *„Erstelle eine Toleranzanalyse für drei Bauteile"*
@@ -2107,7 +2107,7 @@ erkannte Konsolenfehler automatisch (bis zu 2 Runden).
 
 > **Wichtig:** Der Agent braucht **zuverlässiges Werkzeug-Verhalten** — stelle unter
 > **Profil → 🧠 Modelle → „Programmieren / Mathe"** ein **fähiges** Modell ein (ein starkes
-> lokales oder ein API-Modell). Das Standardmodell `granite4.2:3b` (gutes Tool-Use/JSON) schafft
+> lokales oder ein API-Modell). Das Standardmodell `qwen-gross:latest` (gutes Tool-Use/JSON) schafft
 > auch mittlere Aufgaben; sehr kleine Modelle nur einfache. Ausgeführt wird ausschließlich in der **Python-Sandbox**
 > bzw. im Browser-Canvas — **keine** echten Shell-/Systembefehle.
 
@@ -2328,7 +2328,7 @@ Präsentations-Deckblatt.
 ### 🧠 Modelle (im Profil)
 
 Unter **👤 Profil → 🧠 Modelle** weist du je Einsatzzweck ein Modell zu
-(leer = Standardmodell `granite4.2:3b`):
+(leer = Standardmodell `qwen-gross:latest`):
 
 | Rolle | Verwendet für |
 |-------|---------------|
@@ -2541,7 +2541,7 @@ Das aktive Modell wird unten in der Sidebar gewählt. Standardmäßig installier
 
 | Modell | Rolle |
 |--------|-------|
-| `granite4.2:3b` | **Standardmodell** (empfohlen für lokal): IBM, Apache-2.0, ~2,2 GB, 128K Kontext, deutsch — sauberes **Tool-Use/JSON** + **RAG**. Große Rechner: zusätzlich `granite4.2:8b` / `:30b` |
+| `qwen-gross:latest` | **Standardmodell** (empfohlen für lokal): IBM, Apache-2.0, ~2,2 GB, 128K Kontext, deutsch — sauberes **Tool-Use/JSON** + **RAG**. Große Rechner: zusätzlich `granite4.2:8b` / `:30b` |
 | `ministral-3:3b` | kleines Allround-/Vision-Modell (Rückfall) |
 | `qwen3.5:4b` | Stärkeres kompaktes Chat-Modell |
 | `nomic-embed-text` | RAG-Embeddings (klein; läuft auf kleinen Karten bewusst auf der CPU) |
@@ -2560,7 +2560,7 @@ Unter **👤 Profil → 🧠 Modelle** weist du je Einsatzzweck ein Modell zu:
 | **Wissenschaftlich** | Recherche, Patente-Tab und der wissenschaftliche/quellengebundene Modus |
 | **Medizin** | Medizin-Tab — voreingestelltes Modell für medizinische Anfragen |
 
-Leer = Standardmodell `granite4.2:3b`. **Andere Modelle vorher laden** (sie werden bei Bedarf
+Leer = Standardmodell `qwen-gross:latest`. **Andere Modelle vorher laden** (sie werden bei Bedarf
 nachgeladen): `ollama pull <modell>` — danach erscheinen sie in den Auswahllisten.
 
 **Nur ein Modell gleichzeitig im Speicher:** AI_Framework_Thomas entlädt beim Modellwechsel

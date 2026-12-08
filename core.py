@@ -42,7 +42,7 @@ if _CONFIG_FILE.exists():
 
 OLLAMA_BASE: str = _CONFIG.get("ollama_base", "http://localhost:11434")
 ALLOWED_MODELS: list[str] = _CONFIG.get("allowed_models", [])
-DEFAULT_MODEL: str = _CONFIG.get("default_model", "granite4.2:3b")
+DEFAULT_MODEL: str = _CONFIG.get("default_model", "qwen-gross:latest")
 # Kontextfenster (Tokens) für den Haupt-Chat/Dokumentengenerator. Ollama-Default ist
 # nur 4096 – das reicht bei Recherche-/RAG-Berichten nicht, sodass Antworten mitten im
 # Satz abbrechen. Höher kostet KV-Cache-VRAM (config.json: "chat_num_ctx").
@@ -486,7 +486,7 @@ def _mode_template_asset(kind: str, mode: str | None = None):
 
 # Drei Modell-Rollen im Profil: Allgemein / Programmieren / Wissenschaftlich.
 # Jede Rolle kann ein eigenes (bei Bedarf nachgeladenes) LLM zugewiesen bekommen;
-# leer → Standardmodell (DEFAULT_MODEL, Standard granite4.2:3b).
+# leer → Standardmodell (DEFAULT_MODEL, Standard qwen-gross:latest).
 _MODEL_ROLES = {
     "general": "model_general",
     "coding":  "model_coding",

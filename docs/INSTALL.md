@@ -32,7 +32,7 @@ Doppelklick auf: install.bat
 2. **Ollama** für Windows (falls nicht vorhanden)
 3. Python-Abhängigkeiten in einer virtuellen Umgebung (`venv\`)
 4. **KI-Modelle** (Download mehrere GB):
-   - `granite4.2:3b` (Standardmodell; IBM, Apache-2.0, gutes Tool-Use/JSON, 128K Kontext)
+   - `qwen-gross:latest` (Standardmodell; IBM, Apache-2.0, gutes Tool-Use/JSON, 128K Kontext)
    - `ministral-3:3b` (kompaktes Allround-/Vision-Modell)
    - `qwen3.5:4b` (stärkeres kompaktes Chat-Modell)
    - `nomic-embed-text` (RAG-Embeddings)
@@ -61,7 +61,7 @@ Auswahllisten im Profil zeigen **alle** in Ollama installierten Modelle:
 ```json
 {
   "allowed_models": [],
-  "default_model": "granite4.2:3b"
+  "default_model": "qwen-gross:latest"
 }
 ```
 

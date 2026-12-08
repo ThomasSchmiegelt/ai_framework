@@ -5,7 +5,7 @@ const Profile = (() => {
   const KINDS = ['logo', 'cover', 'header'];
   const MODEL_ROLES = { general: 'model_general', coding: 'model_coding', science: 'model_science', medical: 'model_medical' };
 
-  // Das einer Rolle zugewiesene Modell (leer → Grundmodell aus config.json default_model, Standard granite4.2:3b).
+  // Das einer Rolle zugewiesene Modell (leer → Grundmodell aus config.json default_model, Standard qwen-gross:latest).
   // Modelle werden ausschließlich im Profil pro Rolle gewählt — es gibt keine
   // Modell-Selektoren mehr in Seitenleiste/Planer/Medizin/Matrix.
   function modelFor(role) {
